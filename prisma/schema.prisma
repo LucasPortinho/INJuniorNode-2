@@ -1,0 +1,77 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+  output = "../generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          String   @id @default(cuid())
+  nome        String
+  email       String   @unique
+  senha       String
+  foto        String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relacionamentos
+  posts       Post[]
+  comentarios Comentario[]
+  likes       Like[]
+
+  @@map("users")
+}
+
+model Post {
+  id        String   @id @default(cuid())
+  titulo    String
+  conteudo  String
+  createdAt DateTime @default(now()) @map("created_at")
+  userId    String   @map("user_id")
+
+  // Relacionamentos
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  comentarios Comentario[]
+  likes       Like[]
+
+  @@map("posts")
+}
+
+model Comentario {
+  id        String   @id @default(cuid())
+  conteudo  String
+  createdAt DateTime @default(now()) @map("created_at")
+  userId    String   @map("user_id")
+  postId    String   @map("post_id")
+
+  // Relacionamentos
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post  Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  likes Like[]
+
+  @@map("comentarios")
+}
+
+model Like {
+  id           String   @id @default(cuid())
+  createdAt    DateTime @default(now()) @map("created_at")
+  userId       String   @map("user_id")
+  postId       String?  @map("post_id")
+  comentarioId String?  @map("comentario_id")
+
+  // Relacionamentos
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post       Post?       @relation(fields: [postId], references: [id], onDelete: Cascade)
+  comentario Comentario? @relation(fields: [comentarioId], references: [id], onDelete: Cascade)
+
+  // Um like pode ser apenas para um post OU um comentário
+  @@unique([userId, postId])
+  @@unique([userId, comentarioId])
+  @@map("likes")
+}
